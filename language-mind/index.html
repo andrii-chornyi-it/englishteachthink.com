@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Language Mind · После похода</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f6f0;color:#202e2c;font:16px/1.45 system-ui,sans-serif}
+header,main{width:min(94%,820px);margin:auto}
+header,nav,.row,button{display:flex;align-items:center;gap:12px}
+header,.row{justify-content:space-between}
+header{height:82px;border-bottom:1px solid #dcded6}
+strong{font-size:20px;letter-spacing:-.9px;display:flex;align-items:center;gap:10px}
+.logo{background:#184e42;color:#ddf88e;border-radius:12px;width:36px;height:36px;display:grid;place-items:center}
+small,.tag{font-weight:650;font-size:13px;color:#577068}
+main{padding:32px 0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(30px,5vw,44px);letter-spacing:-1.6px;line-height:1.2;margin:5px 0 22px}
+h2{font-size:23px;letter-spacing:-.6px;margin-bottom:8px}
+nav{gap:5px;margin:0 0 18px}
+nav i{flex:1;background:#d9dfd6;height:5px;border-radius:6px}
+nav .on{background:#23745b}
+.scene{position:relative;overflow:hidden;border-radius:24px;background:#1a353e;color:white}
+svg.land{display:block;width:100%;height:clamp(235px,34vw,298px)}
+.audio{position:absolute;bottom:22px;left:24px;display:flex;align-items:center;gap:14px}
+button,input{font:inherit;border-radius:14px;border:1px solid #d9dfd6;background:white;color:inherit;padding:15px 18px;width:100%}
+button{cursor:pointer;font-weight:550;text-align:left;transition:background .15s}
+button:hover{background:#eff6de}
+button:focus-visible,input:focus{outline:3px solid #84ad64}
+.audio button{background:#ddf995;color:#183e34;border:0;border-radius:50%;width:58px;height:58px;justify-content:center;padding:0}
+.audio b{display:block}
+.audio span{font-size:13px;color:#d8e5e5}
+section{padding:26px 0}
+p{color:#546461;margin-bottom:16px}
+.grid{display:grid;gap:10px}
+em{display:grid;place-items:center;border-radius:9px;background:#f2f3ee;color:#61716a;font:600 14px system-ui;width:30px;height:30px;flex-shrink:0}
+.next{background:#175a48;color:white;justify-content:center;margin-top:12px}
+.next:hover{background:#25735f}
+.link{border:0;background:none;font-size:14px;width:auto;padding:10px;color:#306450}
+#note{margin-top:12px;color:#805028}
+.answer{background:#e5efdb;padding:18px;border-radius:14px;margin:15px 0}
+@media(max-width:580px){header,main{width:91%}header{height:68px}main{padding:22px 0}strong{font-size:18px}.audio{left:16px;bottom:16px}button{padding:12px}section{padding:20px 0}h2{font-size:21px}}
+</style>
+<header><strong><span class="logo"><svg width="26" height="24" viewBox="0 0 26 24" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 10v4m5-9v14m5-16v18m5-14v10m5-7v4"/></svg></span>Language Mind</strong><small>Английский · A1</small></header>
+<main>
+<div class="row"><span class="tag">УРОК 01 &nbsp; / &nbsp; BE · HAVE · DO</span><small id="count"></small></div>
+<h1>После похода</h1>
+<nav id="bar" aria-label="Ход урока"></nav>
+<div class="scene">
+<svg class="land" viewBox="0 0 820 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Закат над озером, на берегу палатка и костёр">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#898bb6"/><stop offset=".34" stop-color="#ffab88"/><stop offset=".58" stop-color="#ffdb92"/><stop offset="1" stop-color="#794873"/></linearGradient>
+<linearGradient id="shade" x2="0" y2="1"><stop stop-color="#132c39" stop-opacity="0"/><stop offset="1" stop-color="#102738"/></linearGradient>
+<path id="pine" d="M0 0l-11 34 6-3-13 25 8-3-14 25 21-4v12h6V74l21 4-14-25 8 3L5 31l6 3Z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0h820v300H0z"/>
+<circle cx="374" cy="106" r="48" fill="#ffe59e"/>
+<path fill="#bb7782" d="M0 72L170 99 259 59 345 127 399 104 421 111 510 53 626 124 820 30V170H0"/>
+<path fill="#715b78" d="M0 10L145 90 193 80 372 160 495 115 533 119 700 40 820 78V168H0"/>
+<path fill="#34445d" d="M0 38L175 124 265 137 337 168H0M820 25L633 111 578 115 438 168H820"/>
+<path stroke="#ffe699" stroke-width="3" d="M331 175h85m-66 7h40m-64 8h79m-54 9h30m-83 9h113"/>
+<g fill="#203849"><use href="#pine" transform="translate(245 82) scale(1.5)"/><use href="#pine" x="290" y="126"/><use href="#pine" transform="translate(602 30) scale(2)"/><use href="#pine" x="550" y="96"/>
+<path d="M0 101Q220 161 320 214L457 186 820 133V300H0"/></g>
+<path fill="url(#shade)" d="M0 137H820V300H0z"/>
+<g fill="#112c37"><use href="#pine" transform="translate(163 -24) scale(3.2)"/><use href="#pine" transform="translate(203 20) scale(2.4)"/><use href="#pine" transform="translate(670 -44) scale(3.6)"/><use href="#pine" transform="translate(747 6) scale(3)"/></g>
+<path fill="#df6538" d="M442 218l53-86 77 13 54 74-83 9Z"/>
+<path fill="#ffb448" d="M442 218l53-86 48 96Z"/><path fill="#602f32" d="M462 219l32-63 13 67Z"/>
+<path stroke="#ffda82" d="M425 218l70-86 73 103m4-90 71 79" fill="none"/>
+<ellipse cx="405" cy="244" rx="43" ry="6" fill="#86443b"/>
+<path fill="#ff7139" d="M405 243Q379 238 399 211l2 9 10-24Q426 243 405 243"/>
+<path fill="#ffde75" d="M405 243Q395 238 410 219Q418 243 405 243"/>
+<path stroke="#423950" fill="none" stroke-width="2" d="M289 44q6 0 10 5 4-6 10-6m1-15q5 0 8 4 4-5 9-5"/>
+</svg>
+<div class="audio"><button id="play" aria-label="Прослушать фразу"><svg width="23" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M5 2L22 12 5 22Z"/></svg></button><div><b id="listen">Слушать фразу</b><span id="sub">Сначала без текста</span></div></div>
+</div>
+<section id="task" aria-live="polite"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const lines=["I'm tired.","I have a tent.","I hike every weekend."];
+let step=0;
+function play(){
+  const fallback=()=>{$('listen').textContent=lines[step];$('sub').textContent='Озвучка недоступна'};
+  if(!window.speechSynthesis)return fallback();
+  speechSynthesis.cancel();
+  const voice=new SpeechSynthesisUtterance(lines[step]);
+  voice.lang='en-US';voice.rate=.86;
+  voice.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))fallback()};
+  speechSynthesis.speak(voice);
+  $('listen').textContent='Слушать ещё раз';
+}
+$('play').onclick=play;
+function button(label,action,style='next'){
+  const b=document.createElement('button');
+  b.className=style;b.textContent=label;b.onclick=action;$('task').append(b);
+}
+function render(n){
+  window.speechSynthesis?.cancel();
+  step=n;
+  $('count').textContent=n===3?'Готово':'Шаг '+(n+1)+' из 3';
+  $('bar').innerHTML=[0,1,2].map(i=>'<i class="'+(i<=n?'on':'')+'"></i>').join('');
+  document.querySelector('.scene').hidden=n===3;
+  document.querySelector('.audio').hidden=false;
+  $('listen').textContent=n===2?'Слушать пример':'Слушать фразу';
+  $('sub').textContent=n===2?'Попробуй сначала сам':'Сначала без текста';
+  const t=$('task');
+  if(n===3){
+    t.innerHTML='<h2>Урок пройден</h2><p>Повтори три мысли вслух от своего лица.</p>'+lines.map((l,i)=>'<div class="answer"><small>'+['BE · Состояние','HAVE · Обладание','DO · Привычное действие'][i]+'</small><h2>'+l+'</h2></div>').join('');
+    button('Пройти ещё раз',()=>render(0));return;
+  }
+  if(n===2){
+    t.innerHTML='<h2>Теперь твоя очередь</h2><p>Друг спрашивает, как ты проводишь выходные. Ты каждую неделю ходишь в поход по выходным. Скажи об этом вслух, затем напиши по-английски.</p><form><input aria-label="Ответ на английском" placeholder="Твой ответ" required><button class="next">Сверить с примером</button></form><div id="review"></div>';
+    t.querySelector('form').onsubmit=e=>{
+      e.preventDefault();
+      const a=t.querySelector('input').value.toLowerCase().replace(/[.!?]/g,'').trim().replace(/\s+/g,' ');
+      if(!a)return;
+      const match=/^i (hike|go hiking) (every weekend|on weekends)$/.test(a);
+      $('review').innerHTML='<div class="answer"><b>'+(match?'Подходит!':'Сравни свой вариант с примером')+'</b><h2>I hike every weekend.</h2>Можно также сказать «I go hiking every weekend». Здесь DO обозначает действие. Его выражает глагол hike или go.</div>';
+      t.querySelector('.finish')?.remove();
+      button('Завершить урок',()=>render(3),'next finish');
+    };
+    return;
+  }
+  const options=n?['Он хочет спать','У него есть палатка','Он ставит палатку']:['Он хочет есть','Он замёрз','Он устал'];
+  t.innerHTML='<h2>'+(n?'О чём говорит твой друг?':'Как чувствует себя твой друг?')+'</h2><p>Послушай фразу и выбери, что она означает.</p><div class="grid"></div><div id="note"></div>';
+  options.forEach((o,i)=>{
+    const b=document.createElement('button');b.innerHTML='<em>'+(i+1)+'</em>'+o;
+    b.onclick=()=>{
+      if(i!==2-n){$('note').textContent='Попробуй ещё раз. Можно прослушать фразу повторно.';return}
+      t.innerHTML='<h2>'+lines[n]+'</h2><div class="answer">'+(n?'HAVE · У друга есть палатка. Он говорит о том, чем располагает.':'BE · Друг описывает своё состояние. I’m — сокращённая форма I am.')+'</div><p>Прослушай ещё раз и повтори вслух.</p>';
+      button('Дальше →',()=>render(n+1));
+    };
+    t.querySelector('.grid').append(b);
+  });
+  button('Показать текст',()=>{$('listen').textContent=lines[n];$('sub').textContent='Повтори вслух'},'link');
+}
+render(0);
+</script>
+</html>
