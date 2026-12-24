@@ -350,7 +350,7 @@ const s = StyleSheet.create({
   lime: { color: lime, fontSize: 13, fontWeight: "700", letterSpacing: 1 },
   action: {
     backgroundColor: green,
-    borderRadius: 16,
+    borderRadius: 0,
     alignItems: "center",
     padding: 16,
   },
@@ -367,7 +367,7 @@ const s = StyleSheet.create({
   },
   tile: {
     padding: 17,
-    borderRadius: 18,
+    borderRadius: 0,
     backgroundColor: "#fff",
     gap: 4,
     minHeight: 60,
@@ -379,7 +379,7 @@ const s = StyleSheet.create({
     fontWeight: "700",
     backgroundColor: "#fff1ca",
     padding: 9,
-    borderRadius: 12,
+    borderRadius: 0,
     marginRight: 9,
   },
   name: { fontSize: 18, fontWeight: "600", color: ink },
