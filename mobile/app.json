@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "English Teach Think",
+    "slug": "english-teach-think",
+    "version": "0.3.0",
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.englishteachthink.learn",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.englishteachthink.learn"
+    },
+    "plugins": [
+      "expo-sqlite"
+    ]
+  }
+}
