@@ -1,7 +1,7 @@
+import cover from "./cover";
 import React, { useState } from "react";
 import {
   Image,
-  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -115,12 +115,7 @@ function Course() {
             <View style={s.cover}>
               {!photoError && (
                 <Image
-                  source={{
-                    uri:
-                      Platform.OS === "web"
-                        ? "/cover.jpg"
-                        : "https://englishteachthink.com/london-panorama.jpg",
-                  }}
+                  source={cover}
                   accessibilityLabel="Лондон, Темза"
                   style={s.photo}
                   resizeMode="cover"
