@@ -1,187 +1,471 @@
-import cover from "./cover";
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
-  Image,
+  View,
+  Text,
   Pressable,
+  StyleSheet,
+  Image,
   ScrollView,
   StatusBar,
-  StyleSheet,
-  Text,
-  View,
+  Linking,
+  Animated,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Storage from "./storage";
+import cover from "./cover";
+import { lessons } from "./lesson";
 import {
-  initial,
-  bank,
-  checkPhrase,
-  restore,
-  lessons,
-  start,
-  choose,
-  advance,
-  choices,
-  english,
-  type Progress,
-} from "./lesson";
-
-const key = "ett.course.v1";
-function load() {
+  units,
+  practice,
+  actors,
+  verbs,
+  tones,
+  pale,
+  labels,
+  topics,
+  roads,
+  blank,
+  migrate,
+  attempt,
+  judge,
+  record,
+  step,
+  recommend,
+  type Task,
+  type Book,
+  type Topic,
+} from "./course";
+import { yes, no, Blocks, Shake, reaction, useMotion } from "./feedback";
+const all = [...units, ...practice(lessons)];
+const key = "ett.course.v2";
+function load(): Book {
   try {
-    const saved = Storage.getItemSync(key);
-    if (saved) return restore(JSON.parse(saved) as Progress);
-  } catch {}
-  return initial();
+    const b = Storage.getItemSync(key);
+    if (b) return JSON.parse(b);
+    return migrate(
+      JSON.parse(Storage.getItemSync("ett.course.v1") || "null"),
+      all,
+    );
+  } catch {
+    return blank();
+  }
 }
-function Action({
-  label,
+const num = (n: number) => String(n + 1).padStart(2, "0");
+const count = (n: number) =>
+  n +
+  (n % 100 >= 11 && n % 100 <= 14
+    ? " заданий"
+    : n % 10 === 1
+      ? " задание"
+      : n % 10 >= 2 && n % 10 <= 4
+        ? " задания"
+        : " заданий");
+const ink = "#162435",
+  gold = "#FBB800";
+function Btn({
+  title,
   run,
   light = false,
+  quiet = false,
+  disabled = false,
 }: {
-  label: string;
+  title: string;
   run: () => void;
   light?: boolean;
+  quiet?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
+      disabled={disabled}
       onPress={run}
       style={({ pressed }) => [
         s.action,
         light && s.light,
-        pressed && s.pressed,
+        quiet && s.quiet,
+        (pressed || disabled) && { opacity: 0.55 },
       ]}
     >
-      <Text style={[s.actionText, light && s.dark]}>{label}</Text>
+      <Text style={[s.actionText, (light || quiet) && s.dark]}>{title}</Text>
     </Pressable>
   );
 }
-function Puzzle({ p, save }: { p: Progress; save: (next: Progress) => void }) {
-  const c = lessons[p.lesson].cards[p.queue[p.index]];
-  const words = bank(c);
-  const [picked, pick] = useState<number[]>([]);
-  const [visible, reveal] = useState(!c[5]);
-  const [hint, showHint] = useState(false);
-  const failed = p.errors.includes(p.queue[p.index]);
-  const line = picked.map((i) => words[i]);
+function Roads() {
+  return (
+    <View style={[s.row, { gap: 5 }]}>
+      {roads.map((title, i) => (
+        <View
+          key={title}
+          style={{
+            flex: 1,
+            borderTopWidth: 5,
+            borderColor: tones[i],
+            backgroundColor: pale[i],
+            padding: 10,
+          }}
+        >
+          <Text style={s.tag}>{labels[i]}</Text>
+          <Text style={{ color: ink, fontSize: 14, marginTop: 4 }}>
+            {title}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+function Lab({ book, save }: { book: Book; save: (b: Book) => void }) {
+  const [who, setWho] = useState(0),
+    [verb, setVerb] = useState(0);
+  const line = actors[who] + " " + verbs[verb];
+  const known = book.combos.includes(line);
   return (
     <>
-      {c[5] && <Text style={s.name}>{c[5]}</Text>}
-      {!visible && !p.answer ? (
-        <Action light label="Показать слова" run={() => reveal(true)} />
-      ) : null}
-      {visible && !p.answer && (
-        <>
-          <View style={s.sentence}>
-            {!picked.length && (
-              <Text style={s.note}>Нажимай на слова по порядку</Text>
+      <Text style={s.title}>Разговорный конструктор</Text>
+      <Text style={s.note}>
+        Оставь laugh на месте и поменяй героя. Затем оставь героя и меняй
+        действие. Скажи фразу вслух.
+      </Text>
+      <View style={s.hero}>
+        <Text style={s.lime}>СОБРАНО {book.combos.length} ИЗ 16</Text>
+        <Text style={s.heroText}>{line}.</Text>
+      </View>
+      <View style={[s.row, { alignItems: "flex-start" }]}>
+        {[actors, verbs].map((list, i) => (
+          <View key={i} style={s.grow}>
+            <Text style={s.tag}>{i ? "ЧТО ПРОИСХОДИТ" : "КТО"}</Text>
+            {list.map((w, j) => (
+              <Pressable
+                accessibilityRole="button"
+                key={w}
+                onPress={() => (i ? setVerb(j) : setWho(j))}
+                style={[
+                  s.tile,
+                  (i ? verb : who) === j && {
+                    backgroundColor: i ? pale[2] : gold,
+                  },
+                ]}
+              >
+                <Text style={s.name}>
+                  {w}{" "}
+                  {book.combos.includes(
+                    i ? actors[who] + " " + w : w + " " + verbs[verb],
+                  )
+                    ? "✓"
+                    : ""}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ))}
+      </View>
+      <Btn
+        light
+        disabled={known}
+        title={
+          book.combos.length === 16
+            ? "Все 16 сцен собраны!"
+            : known
+              ? "Уже произнесено ✓"
+              : "Я произнёс фразу"
+        }
+        run={() => save({ ...book, combos: [...book.combos, line] })}
+      />
+      <Text style={s.note}>Самопроверка. Микрофон не используется.</Text>
+    </>
+  );
+}
+function Studio({
+  t,
+  answer,
+  submit,
+  next,
+  last,
+  openTopic,
+}: {
+  t: Task;
+  answer?: string;
+  submit: (v: string) => void;
+  next: () => void;
+  last: boolean;
+  openTopic: (k: Topic) => void;
+}) {
+  const [ids, set] = useState<number[]>([]),
+    [visible, reveal] = useState(!t.hide),
+    [hint, help] = useState(false);
+  const motion = useMotion(),
+    [fresh, mark] = useState(false);
+  const chosen = ids.map((i) => t.words![i]).join(" ");
+  const result = answer ? judge(t, answer) : null;
+  const pulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!motion || !t.q.includes("▢") || answer) return;
+    const loop = Animated.loop(
+      Animated.sequence(
+        [0.45, 1].map((toValue) =>
+          Animated.timing(pulse, {
+            toValue,
+            duration: 740,
+            useNativeDriver: false,
+          }),
+        ),
+      ),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [motion, answer]);
+  function send(v: string) {
+    if (answer || !v) return;
+    mark(true);
+    reaction(judge(t, v).ok);
+    submit(v);
+  }
+  return (
+    <>
+      <Text style={s.note}>{t.ask}</Text>
+      <View style={s.hero}>
+        <Text style={s.heroText}>
+          {t.q.replace("▢", "")}
+          {t.q.includes("▢") && (
+            <Animated.Text style={{ opacity: pulse, color: gold }}>
+              {answer ? t.answer : "▢"}
+            </Animated.Text>
+          )}
+        </Text>
+      </View>
+      {t.options?.map((opt, i) => {
+        const right = answer && opt === t.answer,
+          wrong = answer === opt && !right;
+        const color = right ? yes : wrong ? no : "#fff";
+        return (
+          <Shake key={opt} on={!!wrong && fresh && motion}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={!!answer}
+              onPress={() => send(opt)}
+              style={({ pressed }) => [
+                s.tile,
+                { backgroundColor: color },
+                (t.options === roads || t.options === labels) && {
+                  borderLeftWidth: 6,
+                  borderColor: tones[i],
+                },
+                pressed && s.pressed,
+              ]}
+            >
+              <Text style={[s.name, !!(right || wrong) && { color: "white" }]}>
+                {right ? "✓  " : wrong ? "✕  " : ""}
+                {opt}
+              </Text>
+            </Pressable>
+          </Shake>
+        );
+      })}
+      {t.words &&
+        !answer &&
+        (!visible ? (
+          <Btn title="Показать слова" light run={() => reveal(true)} />
+        ) : (
+          <>
+            <View style={s.sentence}>
+              {!ids.length && (
+                <Text style={s.note}>Нажимай на слова по порядку</Text>
+              )}
+              {ids.map((n, j) => (
+                <Pressable
+                  key={n}
+                  accessibilityRole="button"
+                  accessibilityLabel={"Убрать " + t.words![n]}
+                  style={[s.chip, s.light]}
+                  onPress={() => set(ids.filter((_, k) => k !== j))}
+                >
+                  <Text style={s.name}>{t.words![n]}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={s.wordRow}>
+              {t.words.map((w, i) => (
+                <Pressable
+                  key={i}
+                  accessibilityRole="button"
+                  onPress={() => set([...ids, i])}
+                  disabled={ids.includes(i)}
+                  style={[s.chip, ids.includes(i) && { opacity: 0.23 }]}
+                >
+                  <Text style={s.name}>{w}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={s.row}>
+              <Pressable
+                hitSlop={8}
+                accessibilityRole="button"
+                onPress={() => set([])}
+              >
+                <Text style={s.tag}>Очистить</Text>
+              </Pressable>
+              <Pressable
+                hitSlop={8}
+                accessibilityRole="button"
+                onPress={() => help(!hint)}
+              >
+                <Text style={s.tag}>{hint ? "Скрыть" : "Подсказка"}</Text>
+              </Pressable>
+            </View>
+            {hint && (
+              <Text style={s.note}>
+                Начни с «{t.parts?.[0]}». Нажми на выбранное слово, чтобы
+                вернуть его обратно.
+              </Text>
             )}
-            {picked.map((id, j) => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={"Убрать " + words[id]}
-                key={id}
-                onPress={() => pick(picked.filter((_, k) => k !== j))}
-                style={[s.chip, s.light]}
-              >
-                <Text style={s.name}>{words[id]}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={s.wordRow}>
-            {words.map((word, i) => (
-              <Pressable
-                key={i}
-                accessibilityRole="button"
-                disabled={picked.includes(i)}
-                style={[s.chip, picked.includes(i) && { opacity: 0.23 }]}
-                onPress={() => pick([...picked, i])}
-              >
-                <Text style={s.name}>{word}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={s.row}>
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => pick([])}
-            >
-              <Text style={s.tag}>Очистить</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => showHint(!hint)}
-            >
-              <Text style={s.tag}>{hint ? "Скрыть" : "Подсказка"}</Text>
-            </Pressable>
-          </View>
-          {hint && (
-            <Text style={s.note}>
-              Начни с «{c[3]!.split(" ").slice(0, 2).join(" ")}…». В наборе есть
-              лишние слова.
-            </Text>
+            <Btn
+              disabled={!chosen}
+              title="Проверить"
+              run={() => send(chosen)}
+            />
+          </>
+        ))}
+      {result && (
+        <View accessibilityLiveRegion="polite" style={s.feedback}>
+          {t.words && (
+            <Shake on={fresh && motion && !result.ok}>
+              <View style={[s.tile, { backgroundColor: result.ok ? yes : no }]}>
+                <Text style={[s.name, { color: "white" }]}>
+                  {result.ok ? "✓  " : "✕  "}
+                  {answer}
+                </Text>
+              </View>
+            </Shake>
           )}
-          {!!picked.length && (
-            <Action label="Проверить" run={() => save(checkPhrase(p, line))} />
+          <Text style={[s.name, { color: result.ok ? yes : no }]}>
+            {result.ok
+              ? "Верно!"
+              : t.words
+                ? "Сравни с образцом"
+                : "Вернёмся к этой фразе"}
+          </Text>
+          {t.words && !result.ok && (
+            <Text style={[s.name, { color: yes }]}>✓ {t.answer}</Text>
           )}
-        </>
-      )}
-      {!!p.answer && (
-        <View style={s.feedback} accessibilityLiveRegion="polite">
-          <Text style={s.name}>{failed ? "Сравни с образцом" : "Верно!"}</Text>
-          {failed && line.length > 0 && (
-            <Text style={s.note}>Твой ответ — {line.join(" ")}</Text>
+          <Blocks t={t} animate={motion && fresh && result.ok} />
+          <Text style={s.note}>{result.text}</Text>
+          {!result.ok && (
+            <Btn
+              quiet
+              title={topics[result.topic][0] + " →"}
+              run={() => openTopic(result.topic)}
+            />
           )}
-          <Text style={[s.heroText, { color: ink }]}>{c[3]}.</Text>
-          <Text style={s.note}>{c[2]}</Text>
-          <Action
-            label={p.index + 1 === p.queue.length ? "К результату" : "Дальше →"}
-            run={() => save(advance(p))}
-          />
+          <Btn light title={last ? "К результату" : "Дальше →"} run={next} />
         </View>
       )}
     </>
   );
 }
-
+type Tab = "Курс" | "Практика" | "Прогресс";
+type Page = "list" | "intro" | "play" | "lab";
 function Course() {
-  const [p, set] = useState(load);
-  const [intro, setIntro] = useState(false);
-  const [home, showHome] = useState(true);
-  const [warning, warn] = useState(false);
-  const [photoError, setPhotoError] = useState(false);
-  const [plans, expand] = useState(false);
-  function save(next: Progress) {
-    set(next);
+  const [book, update] = useState(load),
+    [warning, warn] = useState(false);
+  const [tab, setTab] = useState<Tab>("Курс"),
+    [page, show] = useState<Page>("list"),
+    [id, select] = useState(0);
+  const [theory, read] = useState<Topic | null>(null),
+    [plans, expand] = useState(false),
+    [image, photo] = useState(true);
+  const [linkFail, fail] = useState(false);
+  const u = all[id],
+    a = book.sessions[id] || attempt(u),
+    finished = a.i >= a.queue.length;
+  const courseDone = book.done.filter((i) => i < 9).length;
+  const active = (i: number) => {
+    const x = book.sessions[i];
+    return x && (x.i < x.queue.length || x.miss.length > 0);
+  };
+  const target =
+    book.last < 9 && active(book.last)
+      ? book.last
+      : Math.max(
+          0,
+          units.findIndex((_, i) => !book.done.includes(i)),
+        );
+  const recommended = recommend(book);
+  function save(b: Book) {
+    update(b);
     try {
-      Storage.setItemSync(key, JSON.stringify(next));
+      Storage.setItemSync(key, JSON.stringify(b));
       warn(false);
     } catch {
       warn(true);
     }
   }
-  const lesson = lessons[p.lesson];
-  const finished = p.index === p.queue.length;
-  const card = lesson.cards[p.queue[p.index]];
-  const completed = p.done.filter(Boolean).length;
-  const target =
-    finished && !p.errors.length ? (p.lesson + 1) % lessons.length : p.lesson;
-  function open(i: number, review = false) {
-    if (i !== p.lesson || finished) save(start(p, i, review));
-    setIntro(
-      !!lessons[i].model &&
-        !review &&
-        (i !== p.lesson || finished || (!p.answer && !p.index)),
+  function go(i: number) {
+    read(null);
+    select(i);
+    fail(false);
+    show(active(i) ? "play" : "intro");
+  }
+  function begin(retry = false) {
+    const session =
+      retry && a.miss.length
+        ? { i: 0, queue: [...a.miss], miss: [] }
+        : attempt(u);
+    save({ ...book, last: id, sessions: { ...book.sessions, [id]: session } });
+    show("play");
+  }
+  function back() {
+    if (theory) read(null);
+    else show("list");
+  }
+  function row(i: number) {
+    const item = all[i],
+      x = book.sessions[i];
+    return (
+      <Pressable
+        key={i}
+        accessibilityRole="button"
+        onPress={() => go(i)}
+        style={({ pressed }) => [s.tile, s.row, pressed && s.pressed]}
+      >
+        <Text style={s.number}>{num(i % 9)}</Text>
+        <View style={s.grow}>
+          <Text style={s.name}>{item.title}</Text>
+          <Text style={s.note}>
+            {active(i)
+              ? x.i === x.queue.length
+                ? "Повторить ошибки"
+                : "Продолжить · " + (x.i + 1) + " из " + x.queue.length
+              : book.done.includes(i)
+                ? "✓ Пройдено"
+                : count(item.tasks.length)}
+          </Text>
+        </View>
+        <Text style={s.name}>›</Text>
+      </Pressable>
     );
-    showHome(false);
+  }
+  function recommendation(k: Topic) {
+    const st = book.stats[k]!;
+    return (
+      <Pressable
+        key={k}
+        accessibilityRole="button"
+        onPress={() => read(k)}
+        style={s.tile}
+      >
+        <Text style={s.name}>{topics[k][0]} →</Text>
+        <Text style={s.note}>
+          Ошибок за всё время — {st.miss}. Осталось закрепить —{" "}
+          {st.pending.length}.
+        </Text>
+      </Pressable>
+    );
   }
   return (
     <SafeAreaView style={s.page}>
       <StatusBar barStyle="dark-content" />
       <ScrollView
-        key={home ? "home" : intro ? "intro" : p.lesson + "-" + p.index}
+        key={theory || [page, tab, id, a.i, a.queue.length].join("-")}
         contentContainerStyle={s.wrap}
       >
         <View style={[s.row, s.header]}>
@@ -191,240 +475,322 @@ function Course() {
             style={s.brand}
             resizeMode="contain"
           />
-          {home ? (
+          {page === "list" && !theory ? (
             <Text style={s.badge}>A1</Text>
           ) : (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={12}
-              onPress={() => showHome(true)}
-            >
-              <Text style={s.lime}>К урокам</Text>
+            <Pressable accessibilityRole="button" hitSlop={10} onPress={back}>
+              <Text style={s.lime}>{theory ? "Назад" : "К урокам"}</Text>
             </Pressable>
           )}
         </View>
         {warning && (
-          <Text accessibilityRole="alert">
-            Прогресс пока сохраняется только до закрытия приложения.
-          </Text>
+          <Text>Пока прогресс хранится только до закрытия страницы.</Text>
         )}
-        {home ? (
+        {theory ? (
           <>
-            <Text style={s.title}>От мысли к фразе</Text>
-            <View style={s.cover}>
-              {!photoError && (
-                <Image
-                  source={cover}
-                  accessibilityLabel="Лондон, Темза"
-                  style={s.photo}
-                  resizeMode="cover"
-                  onError={() => setPhotoError(true)}
-                />
-              )}
-              <View style={s.hero}>
-                <Text style={s.lime}>
-                  УРОК 0{target + 1} / {lessons[target].cards.length}{" "}
-                  {target === 2 ? "ЗАДАНИЯ" : "ЗАДАНИЙ"}
-                </Text>
-                <Text style={s.heroText}>{lessons[target].title}</Text>
-                <Text style={s.description}>{lessons[target].tip}</Text>
-                <Action
-                  light
-                  label={
-                    finished && p.errors.length
-                      ? "Повторить ошибки →"
-                      : !finished && (p.index || p.answer)
-                        ? "Продолжить →"
-                        : p.done[target]
-                          ? "Повторить →"
-                          : "Начать урок →"
-                  }
-                  run={() => open(target, finished && !!p.errors.length)}
-                />
-              </View>
-            </View>
-            <View style={s.row}>
-              <Text style={s.tag}>БЕСПЛАТНЫЙ КУРС</Text>
-              <Text style={s.note}>
-                {completed} из {lessons.length} пройдено
+            <Text style={s.title}>{topics[theory][0]}</Text>
+            <View style={s.tile}>
+              <Text style={[s.note, { fontSize: 18, lineHeight: 27 }]}>
+                {topics[theory][1]}
               </Text>
             </View>
-            {lessons.map((l, i) => (
-              <React.Fragment key={l.title}>
-                {[0, 2, 6].includes(i) && (
-                  <Text style={s.tag}>
-                    {i === 0
-                      ? "01   /   РАЗЛИЧАЮ МЫСЛИ"
-                      : i === 2
-                        ? "02   /   СТРОЮ ФРАЗЫ"
-                        : "03   /   ВЕДУ ДИАЛОГ"}
-                  </Text>
+            <Btn
+              light
+              title={page === "play" ? "Вернуться к заданию" : "Назад"}
+              run={back}
+            />
+            {page !== "play" && (
+              <Btn
+                title="Потренироваться →"
+                run={() =>
+                  go(
+                    {
+                      road: 1,
+                      time: 2,
+                      gender: 3,
+                      who: 5,
+                      order: 6,
+                      article: 13,
+                      link: 7,
+                      end: 8,
+                      phrase: 4,
+                    }[theory],
+                  )
+                }
+              />
+            )}
+          </>
+        ) : page === "list" ? (
+          <>
+            <View style={{ flexDirection: "row" }}>
+              {(["Курс", "Практика", "Прогресс"] as Tab[]).map((t) => (
+                <Pressable
+                  key={t}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: tab === t }}
+                  onPress={() => setTab(t)}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 11,
+                    alignItems: "center",
+                    borderBottomWidth: 3,
+                    borderColor: t === tab ? gold : "#DDD",
+                  }}
+                >
+                  <Text style={[s.tag, { marginTop: 0 }]}>{t}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {tab === "Курс" ? (
+              <>
+                <Text style={s.title}>От мысли к фразе</Text>
+                <View style={s.cover}>
+                  {image && (
+                    <Image
+                      source={cover}
+                      accessibilityLabel="Лондон, Темза"
+                      style={s.photo}
+                      resizeMode="cover"
+                      onError={() => photo(false)}
+                    />
+                  )}
+                  <View style={s.hero}>
+                    <Text style={s.lime}>
+                      УРОК {num(target)} /{" "}
+                      {count(units[target].tasks.length).toUpperCase()}
+                    </Text>
+                    <Text style={s.heroText}>{units[target].title}</Text>
+                    <Text style={s.description}>{units[target].intro}</Text>
+                    <Btn
+                      light
+                      title={
+                        active(target)
+                          ? "Продолжить →"
+                          : courseDone === 9
+                            ? "Повторить →"
+                            : "Начать урок →"
+                      }
+                      run={() => go(target)}
+                    />
+                  </View>
+                </View>
+                <View style={s.row}>
+                  <Text style={s.tag}>ПРОГРАММА</Text>
+                  <Text style={s.note}>{courseDone} из 9 пройдено</Text>
+                </View>
+                <View style={s.track}>
+                  {units.map((_, i) => (
+                    <View
+                      key={i}
+                      style={[s.segment, book.done.includes(i) && s.active]}
+                    />
+                  ))}
+                </View>
+                {recommended.length > 0 && (
+                  <>
+                    <Text style={s.tag}>СТОИТ ПОВТОРИТЬ</Text>
+                    {recommendation(recommended[0].k)}
+                  </>
                 )}
+                {units.map((unit, i) => (
+                  <React.Fragment key={unit.title}>
+                    {[0, 3, 5, 7].includes(i) && (
+                      <Text style={s.tag}>
+                        {i === 0
+                          ? "РАЗЛИЧАЮ МЫСЛИ"
+                          : i === 3
+                            ? "ЧТО ПЕРЕДАЁТ СЛОВО"
+                            : i === 5
+                              ? "СОБИРАЮ ФРАЗУ"
+                              : "РАСШИРЯЮ СЦЕНУ"}
+                      </Text>
+                    )}
+                    {row(i)}
+                  </React.Fragment>
+                ))}
                 <Pressable
                   accessibilityRole="button"
-                  key={l.title}
-                  onPress={() => open(i)}
-                  style={({ pressed }) => [s.tile, s.row, pressed && s.pressed]}
+                  accessibilityState={{ expanded: plans }}
+                  style={s.row}
+                  onPress={() => expand(!plans)}
                 >
-                  <Text style={s.number}>0{i + 1}</Text>
-                  <View style={s.grow}>
-                    <Text style={s.name}>{l.title}</Text>
-                    <Text style={s.note}>
-                      {p.done[i]
-                        ? "Пройдено"
-                        : i === p.lesson && !finished && p.index
-                          ? "В процессе"
-                          : l.cards.length +
-                            (l.cards.length === 3 ? " задания" : " заданий")}
-                    </Text>
-                  </View>
-                  <Text style={s.name}>›</Text>
+                  <Text style={s.name}>Что входит в Plus?</Text>
+                  <Text style={s.name}>{plans ? "−" : "+"}</Text>
                 </Pressable>
-              </React.Fragment>
-            ))}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: plans }}
-              onPress={() => expand(!plans)}
-              style={s.row}
-            >
-              <Text style={s.tag}>Что входит в Plus?</Text>
-              <Text style={s.name}>{plans ? "−" : "+"}</Text>
-            </Pressable>
-            {plans && (
-              <Text style={s.note}>
-                Все семь уроков и повторение ошибок бесплатны. Для Plus
-                планируем новые ситуации и разбор устной речи. Продажи пока
-                закрыты.
-              </Text>
+                {plans && (
+                  <Text style={s.note}>
+                    В Plus планируем углублённые разборы, больше примеров и
+                    персональные тренировки. Все уроки на этом экране уже
+                    доступны. Подписка пока не продаётся.
+                  </Text>
+                )}
+              </>
+            ) : tab === "Практика" ? (
+              <>
+                <Text style={s.title}>Своя тренировка</Text>
+                <View style={s.hero}>
+                  <Text style={s.lime}>
+                    КОНСТРУКТОР / {book.combos.length} ИЗ 16
+                  </Text>
+                  <Text style={s.heroText}>Кто + действие</Text>
+                  <Btn light title="Собирать фразы →" run={() => show("lab")} />
+                </View>
+                <Text style={s.tag}>ЖИЗНЕННЫЕ СИТУАЦИИ</Text>
+                {all.slice(9).map((_, i) => row(9 + i))}
+                <Text style={s.tag}>МЕТОДИКА</Text>
+                {(Object.keys(topics) as Topic[]).map((k) => (
+                  <Btn key={k} title={topics[k][0]} quiet run={() => read(k)} />
+                ))}
+              </>
+            ) : (
+              <>
+                <Text style={s.title}>Мой прогресс</Text>
+                <View style={s.hero}>
+                  <Text style={s.lime}>ОСНОВНОЙ КУРС</Text>
+                  <Text style={s.heroText}>{courseDone} из 9 уроков</Text>
+                  <Text style={s.description}>
+                    Верных ответов — {book.hits} из {book.total}.{"\n"}Сцен в
+                    конструкторе — {book.combos.length} из 16.
+                  </Text>
+                </View>
+                <Text style={s.note}>
+                  Учитываются попытки с момента обновления. Отметки старых
+                  уроков перенесены в «Практику». Прогресс хранится на этом
+                  устройстве.
+                </Text>
+                <Text style={s.tag}>РЕКОМЕНДАЦИИ</Text>
+                {recommended.length ? (
+                  recommended.map((x) => recommendation(x.k))
+                ) : (
+                  <Text style={s.note}>
+                    Здесь появятся темы, к которым стоит вернуться после ошибок.
+                  </Text>
+                )}
+                {all.map((item, i) =>
+                  book.sessions[i]?.miss.length ? (
+                    <Btn
+                      key={i}
+                      quiet
+                      title={
+                        (book.sessions[i].i < book.sessions[i].queue.length
+                          ? "Продолжить · "
+                          : "Разобрать ошибки · ") + item.title
+                      }
+                      run={() => go(i)}
+                    />
+                  ) : null,
+                )}
+              </>
             )}
-            <Text style={s.note}>
-              На устройстве сохраняется текущий подход и отметки о пройденных
-              уроках. Выбор другого урока заменит текущий подход.
-            </Text>
           </>
-        ) : intro ? (
+        ) : page === "lab" ? (
+          <Lab book={book} save={save} />
+        ) : page === "intro" ? (
           <>
-            <Text style={s.tag}>УРОК 0{p.lesson + 1} · КОРОТКО О ГЛАВНОМ</Text>
-            <Text style={s.title}>{lesson.title}</Text>
-            <View style={s.hero}>
-              <Text style={s.description}>{lesson.model}</Text>
-            </View>
-            <Text style={s.note}>{lesson.tip}</Text>
-            <Text style={s.note}>
-              В наборе есть лишние слова. Чтобы убрать слово из ответа, нажми на
-              него ещё раз.
+            <Text style={s.tag}>
+              {id < 9 ? "УРОК" : "ПРАКТИКА"} {num(id % 9)} /{" "}
+              {count(u.tasks.length).toUpperCase()}
             </Text>
-            <Action light label="Попробовать →" run={() => setIntro(false)} />
+            <Text style={s.title}>{u.title}</Text>
+            {id < 3 || id === 4 ? <Roads /> : null}
+            <Text style={[s.note, { fontSize: 17, lineHeight: 24 }]}>
+              {u.intro}
+            </Text>
+            <View style={s.hero}>
+              <Text style={s.description}>{u.example}</Text>
+            </View>
+            <Btn
+              light
+              title={active(id) ? "Продолжить →" : "К упражнениям →"}
+              run={() => (active(id) ? show("play") : begin())}
+            />
+            {u.video && (
+              <Btn
+                quiet
+                title="▶  Видеоурок на YouTube"
+                run={() =>
+                  Linking.openURL(
+                    "https://www.youtube.com/watch?v=" + u.video,
+                  ).catch(() => fail(true))
+                }
+              />
+            )}
+            {linkFail && <Text selectable>https://youtu.be/{u.video}</Text>}
+            {id === 6 && (
+              <Btn title="Открыть конструктор" run={() => show("lab")} />
+            )}
           </>
         ) : finished ? (
           <>
+            <Text style={s.tag}>{u.title}</Text>
             <Text style={s.title}>
-              Верно {p.queue.length - p.errors.length} из {p.queue.length}
+              Верно {a.queue.length - a.miss.length} из {a.queue.length}
             </Text>
-            <Text style={s.note}>
-              {p.errors.length
-                ? "Повтори сложные фразы, чтобы завершить урок."
-                : "Урок пройден. Придумай ещё одну фразу из своей жизни."}
-            </Text>
-            {lesson.model
-              ? p.queue.map((id) => (
-                  <View key={id} style={s.tile}>
-                    <Text style={s.name}>{lesson.cards[id][3]}.</Text>
-                    <Text style={s.note}>
-                      {p.errors.includes(id) ? "Повторить · " : ""}
-                      {lesson.cards[id][2]}
-                    </Text>
-                  </View>
-                ))
-              : choices.map(([kind, name, tip]) => (
-                  <View key={kind} style={s.tile}>
-                    <Text style={s.name}>
-                      {name} · {kind.toUpperCase()}
-                    </Text>
-                    <Text style={s.note}>{tip}</Text>
+            {a.miss.length ? (
+              <>
+                <Text style={s.note}>
+                  Повтори только те примеры, где возникла трудность.
+                </Text>
+                <Btn light title="Повторить ошибки →" run={() => begin(true)} />
+                {a.miss.map((n) => (
+                  <View key={n} style={s.tile}>
+                    <Text style={s.note}>{u.tasks[n].q}</Text>
+                    <Text style={s.name}>{u.tasks[n].answer}</Text>
                   </View>
                 ))}
-            {!!p.errors.length && (
-              <Action
-                label="Повторить ошибки"
-                run={() => open(p.lesson, true)}
-              />
+              </>
+            ) : (
+              <>
+                <Text style={s.note}>
+                  {id === 8
+                    ? "Ты прошёл девятый урок. Теперь попробуй разговорные задания в разделе «Практика»."
+                    : "Готово. Скажи ещё одну фразу из своей жизни."}
+                </Text>
+                {id !== 8 && id !== all.length - 1 ? (
+                  <Btn light title="Следующий урок →" run={() => go(id + 1)} />
+                ) : (
+                  <Btn
+                    light
+                    title="К практике"
+                    run={() => {
+                      setTab("Практика");
+                      show("list");
+                    }}
+                  />
+                )}
+              </>
             )}
-            {!p.errors.length && p.lesson < lessons.length - 1 && (
-              <Action label="Следующий урок →" run={() => open(p.lesson + 1)} />
-            )}
-            <Action light label="К урокам" run={() => showHome(true)} />
+            <Btn quiet title="К урокам" run={back} />
           </>
         ) : (
           <>
             <Text style={s.tag}>
-              УРОК 0{p.lesson + 1} / {p.index + 1} ИЗ {p.queue.length}
+              {num(id % 9)} / {u.title} · {a.i + 1} из {a.queue.length}
             </Text>
             <View style={s.track}>
-              {p.queue.map((id, i) => (
-                <View key={id} style={[s.segment, i <= p.index && s.active]} />
+              {a.queue.map((n, i) => (
+                <View key={n} style={[s.segment, i <= a.i && s.active]} />
               ))}
             </View>
-            <Text style={s.note}>{lesson.tip}</Text>
-            <View style={s.hero}>
-              <Text style={s.heroText}>{card[0]}</Text>
-            </View>
-            {card[3] ? (
-              <Puzzle p={p} save={save} />
-            ) : (
-              <>
-                {(p.lesson === 2
-                  ? [
-                      choices[(4 - p.index) % 3],
-                      choices[(5 - p.index) % 3],
-                      choices[(6 - p.index) % 3],
-                    ]
-                  : choices
-                ).map(([kind, name, tip]) => (
-                  <Pressable
-                    accessibilityRole="button"
-                    key={kind}
-                    disabled={!!p.answer}
-                    onPress={() => save(choose(p, kind))}
-                    style={({ pressed }) => [
-                      s.tile,
-                      pressed && s.pressed,
-                      p.answer && kind === card[1]
-                        ? s.light
-                        : p.answer === kind
-                          ? s.wrong
-                          : null,
-                    ]}
-                  >
-                    <Text style={s.name}>
-                      {p.lesson === 2 ? english[kind] : name}
-                    </Text>
-                    {p.lesson === 0 && <Text style={s.note}>{tip}</Text>}
-                  </Pressable>
-                ))}
-                {p.answer && (
-                  <View accessibilityLiveRegion="polite" style={s.feedback}>
-                    <Text style={s.name}>
-                      {p.answer === card[1]
-                        ? "Верно"
-                        : p.lesson === 1
-                          ? "В этом примере другой акцент"
-                          : "Попробуем ещё раз в конце"}
-                    </Text>
-                    <Text style={s.note}>{card[2]}</Text>
-                    <Action
-                      label={
-                        p.index + 1 === p.queue.length
-                          ? "К результату"
-                          : "Дальше →"
-                      }
-                      run={() => save(advance(p))}
-                    />
-                  </View>
-                )}
-              </>
-            )}
+            <Studio
+              t={u.tasks[a.queue[a.i]]}
+              answer={a.response}
+              last={a.i + 1 === a.queue.length}
+              submit={(v) =>
+                save(record(book, id, a, u.tasks[a.queue[a.i]], v))
+              }
+              next={() => save(step(book, id))}
+              openTopic={read}
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => show("intro")}
+              style={{ padding: 10 }}
+            >
+              <Text style={s.note}>
+                К объяснению {u.video ? "и видео" : ""}
+              </Text>
+            </Pressable>
           </>
         )}
       </ScrollView>
@@ -438,10 +804,8 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
-const ink = "#172336",
-  green = "#162435",
-  lime = "#fbb800";
 const s = StyleSheet.create({
+  quiet: { backgroundColor: "#e4e9ef" },
   wordRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   sentence: {
     flexDirection: "row",
@@ -470,16 +834,16 @@ const s = StyleSheet.create({
     paddingVertical: 10,
   },
   header: {
-    backgroundColor: green,
+    backgroundColor: ink,
     borderRadius: 0,
     paddingHorizontal: 17,
     minHeight: 60,
   },
   brand: { width: "72%", height: 26, flexShrink: 1 },
-  cover: { borderRadius: 0, backgroundColor: green, overflow: "hidden" },
+  cover: { borderRadius: 0, backgroundColor: ink, overflow: "hidden" },
   photo: { width: "100%", aspectRatio: 3.1 },
   badge: {
-    color: green,
+    color: ink,
     fontWeight: "700",
     backgroundColor: "#FBB800",
     padding: 8,
@@ -493,7 +857,7 @@ const s = StyleSheet.create({
     color: ink,
     marginVertical: 6,
   },
-  hero: { backgroundColor: green, borderRadius: 0, padding: 20, gap: 12 },
+  hero: { backgroundColor: ink, borderRadius: 0, padding: 20, gap: 12 },
   heroText: {
     fontSize: 26,
     fontWeight: "700",
@@ -501,19 +865,19 @@ const s = StyleSheet.create({
     letterSpacing: -0.5,
   },
   description: { fontSize: 16, lineHeight: 23, color: "#dce5ef" },
-  lime: { color: lime, fontSize: 13, fontWeight: "700", letterSpacing: 1 },
+  lime: { color: gold, fontSize: 13, fontWeight: "700", letterSpacing: 1 },
   action: {
-    backgroundColor: green,
+    backgroundColor: ink,
     borderRadius: 0,
     alignItems: "center",
     padding: 16,
   },
   actionText: { fontSize: 17, fontWeight: "700", color: "white" },
-  light: { backgroundColor: lime },
+  light: { backgroundColor: gold },
   dark: { color: ink },
   pressed: { opacity: 0.72 },
   tag: {
-    color: green,
+    color: ink,
     fontSize: 13,
     fontWeight: "700",
     letterSpacing: 0.5,
@@ -529,7 +893,7 @@ const s = StyleSheet.create({
   },
   number: {
     fontSize: 16,
-    color: green,
+    color: ink,
     fontWeight: "700",
     backgroundColor: "#fff1ca",
     padding: 9,
@@ -541,7 +905,7 @@ const s = StyleSheet.create({
   note: { fontSize: 15, lineHeight: 21, color: "#596577" },
   track: { flexDirection: "row", gap: 4 },
   segment: { flex: 1, height: 5, borderRadius: 0, backgroundColor: "#dce3da" },
-  active: { backgroundColor: lime },
+  active: { backgroundColor: gold },
   wrong: { backgroundColor: "#ffdfc9" },
   feedback: { gap: 10 },
 });
