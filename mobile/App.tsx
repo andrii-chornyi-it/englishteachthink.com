@@ -13,6 +13,9 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import Storage from "./storage";
 import {
   initial,
+  bank,
+  checkPhrase,
+  restore,
   lessons,
   start,
   choose,
@@ -26,7 +29,7 @@ const key = "ett.course.v1";
 function load() {
   try {
     const saved = Storage.getItemSync(key);
-    if (saved) return JSON.parse(saved) as Progress;
+    if (saved) return restore(JSON.parse(saved) as Progress);
   } catch {}
   return initial();
 }
@@ -53,8 +56,99 @@ function Action({
     </Pressable>
   );
 }
+function Puzzle({ p, save }: { p: Progress; save: (next: Progress) => void }) {
+  const c = lessons[p.lesson].cards[p.queue[p.index]];
+  const words = bank(c);
+  const [picked, pick] = useState<number[]>([]);
+  const [visible, reveal] = useState(!c[5]);
+  const [hint, showHint] = useState(false);
+  const failed = p.errors.includes(p.queue[p.index]);
+  const line = picked.map((i) => words[i]);
+  return (
+    <>
+      {c[5] && <Text style={s.name}>{c[5]}</Text>}
+      {!visible && !p.answer ? (
+        <Action light label="Показать слова" run={() => reveal(true)} />
+      ) : null}
+      {visible && !p.answer && (
+        <>
+          <View style={s.sentence}>
+            {!picked.length && (
+              <Text style={s.note}>Нажимай на слова по порядку</Text>
+            )}
+            {picked.map((id, j) => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={"Убрать " + words[id]}
+                key={id}
+                onPress={() => pick(picked.filter((_, k) => k !== j))}
+                style={[s.chip, s.light]}
+              >
+                <Text style={s.name}>{words[id]}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={s.wordRow}>
+            {words.map((word, i) => (
+              <Pressable
+                key={i}
+                accessibilityRole="button"
+                disabled={picked.includes(i)}
+                style={[s.chip, picked.includes(i) && { opacity: 0.23 }]}
+                onPress={() => pick([...picked, i])}
+              >
+                <Text style={s.name}>{word}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={s.row}>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => pick([])}
+            >
+              <Text style={s.tag}>Очистить</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => showHint(!hint)}
+            >
+              <Text style={s.tag}>{hint ? "Скрыть" : "Подсказка"}</Text>
+            </Pressable>
+          </View>
+          {hint && (
+            <Text style={s.note}>
+              Начни с «{c[3]!.split(" ").slice(0, 2).join(" ")}…». В наборе есть
+              лишние слова.
+            </Text>
+          )}
+          {!!picked.length && (
+            <Action label="Проверить" run={() => save(checkPhrase(p, line))} />
+          )}
+        </>
+      )}
+      {!!p.answer && (
+        <View style={s.feedback} accessibilityLiveRegion="polite">
+          <Text style={s.name}>{failed ? "Сравни с образцом" : "Верно!"}</Text>
+          {failed && line.length > 0 && (
+            <Text style={s.note}>Твой ответ — {line.join(" ")}</Text>
+          )}
+          <Text style={[s.heroText, { color: ink }]}>{c[3]}.</Text>
+          <Text style={s.note}>{c[2]}</Text>
+          <Action
+            label={p.index + 1 === p.queue.length ? "К результату" : "Дальше →"}
+            run={() => save(advance(p))}
+          />
+        </View>
+      )}
+    </>
+  );
+}
+
 function Course() {
   const [p, set] = useState(load);
+  const [intro, setIntro] = useState(false);
   const [home, showHome] = useState(true);
   const [warning, warn] = useState(false);
   const [photoError, setPhotoError] = useState(false);
@@ -76,13 +170,18 @@ function Course() {
     finished && !p.errors.length ? (p.lesson + 1) % lessons.length : p.lesson;
   function open(i: number, review = false) {
     if (i !== p.lesson || finished) save(start(p, i, review));
+    setIntro(
+      !!lessons[i].model &&
+        !review &&
+        (i !== p.lesson || finished || (!p.answer && !p.index)),
+    );
     showHome(false);
   }
   return (
     <SafeAreaView style={s.page}>
       <StatusBar barStyle="dark-content" />
       <ScrollView
-        key={home ? "home" : p.lesson + "-" + p.index}
+        key={home ? "home" : intro ? "intro" : p.lesson + "-" + p.index}
         contentContainerStyle={s.wrap}
       >
         <View style={[s.row, s.header]}>
@@ -151,26 +250,37 @@ function Course() {
               </Text>
             </View>
             {lessons.map((l, i) => (
-              <Pressable
-                accessibilityRole="button"
-                key={l.title}
-                onPress={() => open(i)}
-                style={({ pressed }) => [s.tile, s.row, pressed && s.pressed]}
-              >
-                <Text style={s.number}>0{i + 1}</Text>
-                <View style={s.grow}>
-                  <Text style={s.name}>{l.title}</Text>
-                  <Text style={s.note}>
-                    {p.done[i]
-                      ? "Пройдено"
-                      : i === p.lesson && !finished && p.index
-                        ? "В процессе"
-                        : l.cards.length +
-                          (l.cards.length === 3 ? " задания" : " заданий")}
+              <React.Fragment key={l.title}>
+                {[0, 2, 6].includes(i) && (
+                  <Text style={s.tag}>
+                    {i === 0
+                      ? "01   /   РАЗЛИЧАЮ МЫСЛИ"
+                      : i === 2
+                        ? "02   /   СТРОЮ ФРАЗЫ"
+                        : "03   /   ВЕДУ ДИАЛОГ"}
                   </Text>
-                </View>
-                <Text style={s.name}>›</Text>
-              </Pressable>
+                )}
+                <Pressable
+                  accessibilityRole="button"
+                  key={l.title}
+                  onPress={() => open(i)}
+                  style={({ pressed }) => [s.tile, s.row, pressed && s.pressed]}
+                >
+                  <Text style={s.number}>0{i + 1}</Text>
+                  <View style={s.grow}>
+                    <Text style={s.name}>{l.title}</Text>
+                    <Text style={s.note}>
+                      {p.done[i]
+                        ? "Пройдено"
+                        : i === p.lesson && !finished && p.index
+                          ? "В процессе"
+                          : l.cards.length +
+                            (l.cards.length === 3 ? " задания" : " заданий")}
+                    </Text>
+                  </View>
+                  <Text style={s.name}>›</Text>
+                </Pressable>
+              </React.Fragment>
             ))}
             <Pressable
               accessibilityRole="button"
@@ -183,14 +293,29 @@ function Course() {
             </Pressable>
             {plans && (
               <Text style={s.note}>
-                Все три урока и повторение ошибок бесплатны. Для Plus планируем
-                новые ситуации и разбор устной речи. Продажи пока закрыты.
+                Все семь уроков и повторение ошибок бесплатны. Для Plus
+                планируем новые ситуации и разбор устной речи. Продажи пока
+                закрыты.
               </Text>
             )}
             <Text style={s.note}>
               На устройстве сохраняется текущий подход и отметки о пройденных
               уроках. Выбор другого урока заменит текущий подход.
             </Text>
+          </>
+        ) : intro ? (
+          <>
+            <Text style={s.tag}>УРОК 0{p.lesson + 1} · КОРОТКО О ГЛАВНОМ</Text>
+            <Text style={s.title}>{lesson.title}</Text>
+            <View style={s.hero}>
+              <Text style={s.description}>{lesson.model}</Text>
+            </View>
+            <Text style={s.note}>{lesson.tip}</Text>
+            <Text style={s.note}>
+              В наборе есть лишние слова. Чтобы убрать слово из ответа, нажми на
+              него ещё раз.
+            </Text>
+            <Action light label="Попробовать →" run={() => setIntro(false)} />
           </>
         ) : finished ? (
           <>
@@ -200,16 +325,26 @@ function Course() {
             <Text style={s.note}>
               {p.errors.length
                 ? "Повтори сложные фразы, чтобы завершить урок."
-                : "Урок пройден. Попробуй придумать свой пример для каждой группы."}
+                : "Урок пройден. Придумай ещё одну фразу из своей жизни."}
             </Text>
-            {choices.map(([kind, name, tip]) => (
-              <View key={kind} style={s.tile}>
-                <Text style={s.name}>
-                  {name} · {kind.toUpperCase()}
-                </Text>
-                <Text style={s.note}>{tip}</Text>
-              </View>
-            ))}
+            {lesson.model
+              ? p.queue.map((id) => (
+                  <View key={id} style={s.tile}>
+                    <Text style={s.name}>{lesson.cards[id][3]}.</Text>
+                    <Text style={s.note}>
+                      {p.errors.includes(id) ? "Повторить · " : ""}
+                      {lesson.cards[id][2]}
+                    </Text>
+                  </View>
+                ))
+              : choices.map(([kind, name, tip]) => (
+                  <View key={kind} style={s.tile}>
+                    <Text style={s.name}>
+                      {name} · {kind.toUpperCase()}
+                    </Text>
+                    <Text style={s.note}>{tip}</Text>
+                  </View>
+                ))}
             {!!p.errors.length && (
               <Action
                 label="Повторить ошибки"
@@ -235,52 +370,60 @@ function Course() {
             <View style={s.hero}>
               <Text style={s.heroText}>{card[0]}</Text>
             </View>
-            {(p.lesson === 2
-              ? [
-                  choices[(4 - p.index) % 3],
-                  choices[(5 - p.index) % 3],
-                  choices[(6 - p.index) % 3],
-                ]
-              : choices
-            ).map(([kind, name, tip]) => (
-              <Pressable
-                accessibilityRole="button"
-                key={kind}
-                disabled={!!p.answer}
-                onPress={() => save(choose(p, kind))}
-                style={({ pressed }) => [
-                  s.tile,
-                  pressed && s.pressed,
-                  p.answer && kind === card[1]
-                    ? s.light
-                    : p.answer === kind
-                      ? s.wrong
-                      : null,
-                ]}
-              >
-                <Text style={s.name}>
-                  {p.lesson === 2 ? english[kind] : name}
-                </Text>
-                {p.lesson === 0 && <Text style={s.note}>{tip}</Text>}
-              </Pressable>
-            ))}
-            {p.answer && (
-              <View accessibilityLiveRegion="polite" style={s.feedback}>
-                <Text style={s.name}>
-                  {p.answer === card[1]
-                    ? "Верно"
-                    : p.lesson === 1
-                      ? "В этом примере другой акцент"
-                      : "Попробуем ещё раз в конце"}
-                </Text>
-                <Text style={s.note}>{card[2]}</Text>
-                <Action
-                  label={
-                    p.index + 1 === p.queue.length ? "К результату" : "Дальше →"
-                  }
-                  run={() => save(advance(p))}
-                />
-              </View>
+            {card[3] ? (
+              <Puzzle p={p} save={save} />
+            ) : (
+              <>
+                {(p.lesson === 2
+                  ? [
+                      choices[(4 - p.index) % 3],
+                      choices[(5 - p.index) % 3],
+                      choices[(6 - p.index) % 3],
+                    ]
+                  : choices
+                ).map(([kind, name, tip]) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    key={kind}
+                    disabled={!!p.answer}
+                    onPress={() => save(choose(p, kind))}
+                    style={({ pressed }) => [
+                      s.tile,
+                      pressed && s.pressed,
+                      p.answer && kind === card[1]
+                        ? s.light
+                        : p.answer === kind
+                          ? s.wrong
+                          : null,
+                    ]}
+                  >
+                    <Text style={s.name}>
+                      {p.lesson === 2 ? english[kind] : name}
+                    </Text>
+                    {p.lesson === 0 && <Text style={s.note}>{tip}</Text>}
+                  </Pressable>
+                ))}
+                {p.answer && (
+                  <View accessibilityLiveRegion="polite" style={s.feedback}>
+                    <Text style={s.name}>
+                      {p.answer === card[1]
+                        ? "Верно"
+                        : p.lesson === 1
+                          ? "В этом примере другой акцент"
+                          : "Попробуем ещё раз в конце"}
+                    </Text>
+                    <Text style={s.note}>{card[2]}</Text>
+                    <Action
+                      label={
+                        p.index + 1 === p.queue.length
+                          ? "К результату"
+                          : "Дальше →"
+                      }
+                      run={() => save(advance(p))}
+                    />
+                  </View>
+                )}
+              </>
             )}
           </>
         )}
@@ -299,6 +442,17 @@ const ink = "#172336",
   green = "#162435",
   lime = "#fbb800";
 const s = StyleSheet.create({
+  wordRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  sentence: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    padding: 10,
+    minHeight: 65,
+    backgroundColor: "#e5ebef",
+    gap: 6,
+  },
+  chip: { paddingHorizontal: 13, paddingVertical: 12, backgroundColor: "#fff" },
   page: { flex: 1, backgroundColor: "#F5F5F3" },
   wrap: {
     padding: 20,

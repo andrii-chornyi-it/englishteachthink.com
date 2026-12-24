@@ -14,7 +14,10 @@ test("Each lesson can be completed and retains previous scores", () => {
     assert.equal(p.index, p.queue.length);
     assert.equal(p.done[i], true);
   }
-  assert.deepEqual(p.done, [true, true, true]);
+  assert.deepEqual(
+    p.done,
+    lessons.map(() => true),
+  );
 });
 test("Review only incorrect items", () => {
   let p = initial();
@@ -27,4 +30,29 @@ test("Review only incorrect items", () => {
   p = advance(choose(p, "be"));
   assert.equal(p.done[0], true);
   assert.equal(choose(p, "do"), p);
+});
+import { bank, checkPhrase, restore } from "./lesson.ts";
+test("Legacy progress survives course extension", () => {
+  const p = restore({ ...initial(), done: [true, false, true] });
+  assert.equal(p.done.length, lessons.length);
+  assert.deepEqual(p.done.slice(0, 4), [true, false, true, false]);
+});
+test("Every puzzle can be assembled and reviewed", () => {
+  for (let i = 3; i < lessons.length; i++) {
+    let p = start(initial(), i);
+    for (const card of lessons[i].cards) {
+      const words = card[3].split(" ");
+      const options = bank(card);
+      for (const w of words) {
+        assert.ok(options.includes(w));
+        options.splice(options.indexOf(w), 1);
+      }
+      const miss = checkPhrase(p, ["I"]);
+      assert.deepEqual(miss.errors, [p.index]);
+      assert.equal(checkPhrase(miss, words), miss);
+      p = advance(checkPhrase(p, words));
+    }
+    assert.ok(p.done[i]);
+    assert.deepEqual(p.errors, []);
+  }
 });
