@@ -2,10 +2,11 @@
   "expo": {
     "name": "English Teach Think",
     "slug": "english-teach-think",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "platforms": [
       "android",
-      "ios"
+      "ios",
+      "web"
     ],
     "userInterfaceStyle": "light",
     "ios": {
@@ -17,6 +18,11 @@
     },
     "plugins": [
       "expo-sqlite"
-    ]
+    ],
+    "icon": "./assets/ett.png",
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/ett.png"
+    }
   }
 }

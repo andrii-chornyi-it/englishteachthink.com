@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import {
+  Image,
+  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -8,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import Storage from "expo-sqlite/kv-store";
+import Storage from "./storage";
 import {
   initial,
   lessons,
@@ -55,6 +57,7 @@ function Course() {
   const [p, set] = useState(load);
   const [home, showHome] = useState(true);
   const [warning, warn] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
   const [plans, expand] = useState(false);
   function save(next: Progress) {
     set(next);
@@ -82,17 +85,22 @@ function Course() {
         key={home ? "home" : p.lesson + "-" + p.index}
         contentContainerStyle={s.wrap}
       >
-        <View style={s.row}>
-          <Text style={s.brand}>English Teach Think</Text>
+        <View style={[s.row, s.header]}>
+          <Image
+            source={require("./assets/wordmark.png")}
+            accessibilityLabel="English Teach Think"
+            style={s.brand}
+            resizeMode="contain"
+          />
           {home ? (
-            <Text style={s.badge}>A1 / FREE</Text>
+            <Text style={s.badge}>A1</Text>
           ) : (
             <Pressable
               accessibilityRole="button"
               hitSlop={12}
               onPress={() => showHome(true)}
             >
-              <Text style={s.tag}>К урокам</Text>
+              <Text style={s.lime}>К урокам</Text>
             </Pressable>
           )}
         </View>
@@ -104,27 +112,49 @@ function Course() {
         {home ? (
           <>
             <Text style={s.title}>От мысли к фразе</Text>
-            <View style={s.hero}>
-              <Text style={s.lime}>
-                ОСНОВЫ / {completed} ИЗ {lessons.length}
-              </Text>
-              <Text style={s.heroText}>{lessons[target].title}</Text>
-              <Text style={s.description}>{lessons[target].tip}</Text>
-              <Action
-                light
-                label={
-                  finished && p.errors.length
-                    ? "Повторить ошибки →"
-                    : !finished && (p.index || p.answer)
-                      ? "Продолжить →"
-                      : p.done[target]
-                        ? "Повторить →"
-                        : "Начать урок →"
-                }
-                run={() => open(target, finished && !!p.errors.length)}
-              />
+            <View style={s.cover}>
+              {!photoError && (
+                <Image
+                  source={{
+                    uri:
+                      Platform.OS === "web"
+                        ? "/cover.jpg"
+                        : "https://englishteachthink.com/london-panorama.jpg",
+                  }}
+                  accessibilityLabel="Лондон, Темза"
+                  style={s.photo}
+                  resizeMode="cover"
+                  onError={() => setPhotoError(true)}
+                />
+              )}
+              <View style={s.hero}>
+                <Text style={s.lime}>
+                  УРОК 0{target + 1} / {lessons[target].cards.length}{" "}
+                  {target === 2 ? "ЗАДАНИЯ" : "ЗАДАНИЙ"}
+                </Text>
+                <Text style={s.heroText}>{lessons[target].title}</Text>
+                <Text style={s.description}>{lessons[target].tip}</Text>
+                <Action
+                  light
+                  label={
+                    finished && p.errors.length
+                      ? "Повторить ошибки →"
+                      : !finished && (p.index || p.answer)
+                        ? "Продолжить →"
+                        : p.done[target]
+                          ? "Повторить →"
+                          : "Начать урок →"
+                  }
+                  run={() => open(target, finished && !!p.errors.length)}
+                />
+              </View>
             </View>
-            <Text style={s.tag}>ПРОГРАММА · БЕСПЛАТНО</Text>
+            <View style={s.row}>
+              <Text style={s.tag}>БЕСПЛАТНЫЙ КУРС</Text>
+              <Text style={s.note}>
+                {completed} из {lessons.length} пройдено
+              </Text>
+            </View>
             {lessons.map((l, i) => (
               <Pressable
                 accessibilityRole="button"
@@ -140,7 +170,8 @@ function Course() {
                       ? "Пройдено"
                       : i === p.lesson && !finished && p.index
                         ? "В процессе"
-                        : l.cards.length + " заданий"}
+                        : l.cards.length +
+                          (l.cards.length === 3 ? " задания" : " заданий")}
                   </Text>
                 </View>
                 <Text style={s.name}>›</Text>
@@ -269,18 +300,18 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
-const ink = "#173e35",
-  green = "#13534a",
-  lime = "#dcf8a5";
+const ink = "#172336",
+  green = "#162435",
+  lime = "#fbb800";
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "#F6F6EF" },
+  page: { flex: 1, backgroundColor: "#F5F5F3" },
   wrap: {
     padding: 20,
     paddingBottom: 40,
     maxWidth: 620,
     width: "100%",
     alignSelf: "center",
-    gap: 13,
+    gap: 10,
   },
   row: {
     flexDirection: "row",
@@ -289,36 +320,38 @@ const s = StyleSheet.create({
     gap: 12,
     paddingVertical: 10,
   },
-  brand: {
-    fontSize: 19,
-    fontWeight: "800",
-    color: ink,
-    letterSpacing: -0.6,
-    flexShrink: 1,
+  header: {
+    backgroundColor: green,
+    borderRadius: 18,
+    paddingHorizontal: 17,
+    minHeight: 60,
   },
+  brand: { width: "72%", height: 26, flexShrink: 1 },
+  cover: { borderRadius: 24, backgroundColor: green, overflow: "hidden" },
+  photo: { width: "100%", aspectRatio: 3.1 },
   badge: {
     color: green,
     fontWeight: "700",
-    backgroundColor: "#e4ecd9",
+    backgroundColor: "#FBB800",
     padding: 8,
     borderRadius: 10,
     fontSize: 12,
   },
   title: {
-    fontSize: 33,
+    fontSize: 31,
     fontWeight: "800",
     letterSpacing: -1,
     color: ink,
     marginVertical: 6,
   },
-  hero: { backgroundColor: green, borderRadius: 25, padding: 23, gap: 16 },
+  hero: { backgroundColor: green, borderRadius: 25, padding: 20, gap: 12 },
   heroText: {
     fontSize: 26,
     fontWeight: "700",
     color: "#fff",
     letterSpacing: -0.5,
   },
-  description: { fontSize: 16, lineHeight: 23, color: "#e4f0e9" },
+  description: { fontSize: 16, lineHeight: 23, color: "#dce5ef" },
   lime: { color: lime, fontSize: 13, fontWeight: "700", letterSpacing: 1 },
   action: {
     backgroundColor: green,
@@ -345,13 +378,21 @@ const s = StyleSheet.create({
     minHeight: 60,
     justifyContent: "center",
   },
-  number: { fontSize: 18, color: green, fontWeight: "600", paddingRight: 12 },
+  number: {
+    fontSize: 16,
+    color: green,
+    fontWeight: "700",
+    backgroundColor: "#fff1ca",
+    padding: 9,
+    borderRadius: 12,
+    marginRight: 9,
+  },
   name: { fontSize: 18, fontWeight: "600", color: ink },
   grow: { flex: 1, gap: 3 },
-  note: { fontSize: 15, lineHeight: 21, color: "#50665e" },
+  note: { fontSize: 15, lineHeight: 21, color: "#596577" },
   track: { flexDirection: "row", gap: 4 },
   segment: { flex: 1, height: 5, borderRadius: 3, backgroundColor: "#dce3da" },
-  active: { backgroundColor: green },
+  active: { backgroundColor: lime },
   wrong: { backgroundColor: "#ffdfc9" },
   feedback: { gap: 10 },
 });
